@@ -182,3 +182,42 @@ footer span:first-child { color: #66746a; font-family: "Segoe UI", system-ui, sa
     .setup-date-row .button { height: 44px; }
     footer { margin-top: 18px; }
 }
+.expense-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.expense-details {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.edit-expense-details,
+.expense-details-actions button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+}
+
+.expense-details-form {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.expense-details-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.expense-details-actions {
+    display: flex;
+    gap: 0.5rem;
+}

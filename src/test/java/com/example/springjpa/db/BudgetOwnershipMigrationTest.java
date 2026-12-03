@@ -42,7 +42,7 @@ class BudgetOwnershipMigrationTest {
                 "SELECT allowance_start_date FROM budget_settings WHERE user_id = 1", LocalDate.class));
         assertEquals(1L, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM expenses WHERE id = ? AND user_id = 1 AND spent_on = ? "
-                        + "AND amount_cents = 1250 AND description = ?",
+                        + "AND amount_cents = 1250 AND description = ? AND details IS NULL",
                 Long.class, expenseId, Date.valueOf(expenseDate), "Preserved legacy expense"));
         assertEquals(1L, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM legacy_budget_settings WHERE id = 1", Long.class));
