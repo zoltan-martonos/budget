@@ -106,7 +106,7 @@ function renderWeeklySpending() {
     if (!dashboard.weeklySpending.length) {
         const empty = document.createElement("p");
         empty.className = "weekly-empty";
-        empty.textContent = "No weeks to show for this month.";
+        empty.textContent = "No weeks to show yet.";
         weeklySpending.append(empty);
         return;
     }
