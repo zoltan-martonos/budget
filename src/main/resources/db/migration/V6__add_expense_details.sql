@@ -1,0 +1,1 @@
+ALTER TABLE expenses ADD COLUMN details VARCHAR(2000);

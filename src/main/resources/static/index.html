@@ -115,6 +115,12 @@
                                 <input id="spent-on" name="spentOn" type="date" required>
                             </div>
                         </div>
+                        <div class="field">
+                            <label for="details">Details <span>(optional)</span></label>
+                            <textarea id="details" name="details" rows="3" maxlength="2000"
+                                      aria-label="Optional expense details"
+                                      placeholder="Add a note about this expense"></textarea>
+                        </div>
                         <p id="form-error" class="error-message" role="alert" hidden></p>
                         <button class="button button-dark submit-expense" type="submit">Add to my spending <span aria-hidden="true">→</span></button>
                     </form>
