@@ -180,71 +180,9 @@ function createExpenseRow(expense) {
     const icon = document.createElement("span");
     icon.className = "expense-dot";
     icon.textContent = "↘";
-    const copy = document.createElement("div");
-    copy.className = "expense-copy";
     const name = document.createElement("span");
     name.className = "expense-name";
     name.textContent = expense.description || "Expense";
-    copy.append(name);
-    if (expense.details) {
-        const details = document.createElement("span");
-        details.className = "expense-details";
-        details.textContent = expense.details;
-        copy.append(details);
-    }
-    const editDetails = document.createElement("button");
-    editDetails.type = "button";
-    editDetails.className = "edit-expense-details";
-    editDetails.textContent = expense.details ? "Edit details" : "Add details";
-    editDetails.setAttribute("aria-label", `${expense.details ? "Edit" : "Add"} details for ${expense.description || "expense"}`);
-    const detailsForm = document.createElement("form");
-    detailsForm.className = "expense-details-form";
-    detailsForm.hidden = true;
-    const detailsLabel = document.createElement("label");
-    const detailsInput = document.createElement("textarea");
-    detailsInput.id = `expense-details-${expense.id}`;
-    detailsInput.name = "details";
-    detailsInput.rows = 3;
-    detailsInput.maxLength = 2000;
-    detailsLabel.htmlFor = detailsInput.id;
-    detailsLabel.textContent = `Details for ${expense.description || "expense"}`;
-    detailsInput.value = expense.details || "";
-    const detailsActions = document.createElement("div");
-    detailsActions.className = "expense-details-actions";
-    const saveDetails = document.createElement("button");
-    saveDetails.type = "submit";
-    saveDetails.textContent = "Save details";
-    const cancelDetails = document.createElement("button");
-    cancelDetails.type = "button";
-    cancelDetails.textContent = "Cancel";
-    detailsActions.append(saveDetails, cancelDetails);
-    detailsForm.append(detailsLabel, detailsInput, detailsActions);
-    editDetails.addEventListener("click", () => {
-        editDetails.hidden = true;
-        detailsForm.hidden = false;
-        detailsInput.focus();
-    });
-    cancelDetails.addEventListener("click", () => {
-        detailsForm.hidden = true;
-        editDetails.hidden = false;
-        detailsInput.value = expense.details || "";
-        editDetails.focus();
-    });
-    detailsForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        saveDetails.disabled = true;
-        try {
-            await request(`/api/budget/expenses/${expense.id}`, {
-                method: "PATCH",
-                body: JSON.stringify({ details: detailsInput.value })
-            });
-            await loadDashboard();
-        } catch (error) {
-            showGlobalError(error.message);
-            saveDetails.disabled = false;
-        }
-    });
-    copy.append(editDetails, detailsForm);
     const amount = document.createElement("span");
     amount.className = "expense-amount";
     amount.textContent = `−${euro(expense.amountCents)}`;
@@ -262,7 +200,7 @@ function createExpenseRow(expense) {
             showGlobalError(error.message);
         }
     });
-    row.append(icon, copy, amount, remove);
+    row.append(icon, name, amount, remove);
     return row;
 }
 
@@ -332,7 +270,6 @@ expenseForm.addEventListener("submit", async event => {
             body: JSON.stringify({
                 amountCents,
                 description: form.get("description"),
-                details: form.get("details"),
                 spentOn: form.get("spentOn")
             })
         });

@@ -8,7 +8,6 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
@@ -46,8 +45,6 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             @Param("endDate") LocalDate endDate);
 
     boolean existsByIdAndUser_Id(Long id, Long userId);
-
-    Optional<Expense> findByIdAndUser_Id(Long id, Long userId);
 
     void deleteByIdAndUser_Id(Long id, Long userId);
 

@@ -6,7 +6,6 @@ public record ExpenseResponse(
         Long id,
         LocalDate spentOn,
         long amountCents,
-        String description,
-        String details
+        String description
 ) {
 }
