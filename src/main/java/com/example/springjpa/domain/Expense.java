@@ -34,22 +34,14 @@ public class Expense {
     @Column(length = 240)
     private String description;
 
-    @Column(length = 2000)
-    private String details;
-
     protected Expense() {
     }
 
     public Expense(BudgetUser user, LocalDate spentOn, long amountCents, String description) {
-        this(user, spentOn, amountCents, description, null);
-    }
-
-    public Expense(BudgetUser user, LocalDate spentOn, long amountCents, String description, String details) {
         this.user = Objects.requireNonNull(user, "user");
         this.spentOn = spentOn;
         this.amountCents = amountCents;
         this.description = description;
-        this.details = details;
     }
 
     public Long getUserId() {
@@ -74,13 +66,5 @@ public class Expense {
 
     public String getDescription() {
         return description;
-    }
-
-    public String getDetails() {
-        return details;
-    }
-
-    public void updateDetails(String details) {
-        this.details = details;
     }
 }

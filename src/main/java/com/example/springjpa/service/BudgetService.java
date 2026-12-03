@@ -179,20 +179,12 @@ public class BudgetService {
         }
         String description = request.description() == null || request.description().isBlank()
                 ? null : request.description().trim();
-        String details = normalizeDetails(request.details());
         BudgetUser user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalStateException("The authenticated budget user no longer exists."));
-        Expense expense = new Expense(user, request.spentOn(), request.amountCents(), description, details);
+        Expense expense = new Expense(user, request.spentOn(), request.amountCents(), description);
         user.addExpense(expense);
-        return toResponse(expenseRepository.save(expense));
-    }
-
-    @Transactional
-    public ExpenseResponse updateExpenseDetails(Long userId, Long expenseId, String details) {
-        Expense expense = expenseRepository.findByIdAndUser_Id(expenseId, userId)
-                .orElseThrow(() -> new ExpenseNotFoundException(expenseId));
-        expense.updateDetails(normalizeDetails(details));
-        return toResponse(expense);
+        return toResponse(expenseRepository.save(
+                expense));
     }
 
     @Transactional
@@ -216,10 +208,6 @@ public class BudgetService {
 
     private ExpenseResponse toResponse(Expense expense) {
         return new ExpenseResponse(expense.getId(), expense.getSpentOn(),
-                expense.getAmountCents(), expense.getDescription(), expense.getDetails());
-    }
-
-    private String normalizeDetails(String details) {
-        return details == null || details.isBlank() ? null : details.trim();
+                expense.getAmountCents(), expense.getDescription());
     }
 }

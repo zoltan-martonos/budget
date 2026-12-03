@@ -16,7 +16,6 @@ import java.time.LocalDate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -126,58 +125,6 @@ class BudgetControllerTest {
                         .content("""
                                 {"amountCents":1,"spentOn":"%s"}
                                 """.formatted(today.plusDays(1))))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void createsAndEditsOptionalExpenseDetailsAndRejectsDetailsOverTheLimit() throws Exception {
-        LocalDate today = LocalDate.now();
-        mockMvc.perform(writeAsOwner(post("/api/budget/setup"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"startDate":"%s"}
-                                """.formatted(today)))
-                .andExpect(status().isCreated());
-
-        mockMvc.perform(writeAsOwner(post("/api/budget/expenses"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"amountCents":1250,"details":"%s","spentOn":"%s"}
-                                """.formatted("x".repeat(2001), today)))
-                .andExpect(status().isBadRequest());
-
-        mockMvc.perform(writeAsOwner(post("/api/budget/expenses"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"amountCents":1250,"description":"Lunch","details":"With a friend","spentOn":"%s"}
-                                """.formatted(today)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.details").value("With a friend"));
-
-        long ownerId = accountService.requireUserId(OWNER_SUBJECT);
-        long expenseId = expenseRepository
-                .findByUser_IdAndSpentOnBetweenOrderBySpentOnDescIdDesc(ownerId, today, today)
-                .get(0).getId();
-        mockMvc.perform(asOwner(get("/api/budget")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.expenses[0].details").value("With a friend"));
-
-        mockMvc.perform(writeAsOwner(patch("/api/budget/expenses/{id}", expenseId))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"details":"Updated note\\nsecond line"}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.details").value("Updated note\nsecond line"));
-        mockMvc.perform(asOwner(get("/api/budget")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.expenses[0].details").value("Updated note\nsecond line"));
-
-        mockMvc.perform(writeAsOwner(patch("/api/budget/expenses/{id}", expenseId))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"details":"%s"}
-                                """.formatted("x".repeat(2001))))
                 .andExpect(status().isBadRequest());
     }
 
