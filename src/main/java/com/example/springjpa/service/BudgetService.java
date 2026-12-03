@@ -82,8 +82,7 @@ public class BudgetService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
-        List<WeeklySpendResponse> weeklySpending = getWeeklySpending(
-                month, startDate, today, allExpenses);
+        List<WeeklySpendResponse> weeklySpending = getWeeklySpending(startDate, today, allExpenses);
 
         LocalDate summaryStart = month.atDay(1).isBefore(startDate) ? startDate : month.atDay(1);
         LocalDate summaryEnd = month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth();
@@ -107,26 +106,21 @@ public class BudgetService {
     }
 
     private List<WeeklySpendResponse> getWeeklySpending(
-            YearMonth month,
             LocalDate startDate,
             LocalDate today,
             List<Expense> allExpenses) {
-        LocalDate firstAvailableDay = month.atDay(1).isBefore(startDate) ? startDate : month.atDay(1);
-        LocalDate lastAvailableDay = month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth();
-        if (firstAvailableDay.isAfter(lastAvailableDay)) {
-            return List.of();
-        }
-
         Map<LocalDate, Long> spendingByWeek = new HashMap<>();
         for (Expense expense : allExpenses) {
             LocalDate weekStart = expense.getSpentOn().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             spendingByWeek.merge(weekStart, expense.getAmountCents(), Math::addExact);
         }
 
-        LocalDate weekStart = firstAvailableDay.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDate lastWeekStart = lastAvailableDay.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate currentWeekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate firstWeekStart = currentWeekStart.minusWeeks(4);
+        LocalDate budgetStartWeek = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekStart = firstWeekStart.isBefore(budgetStartWeek) ? budgetStartWeek : firstWeekStart;
         List<WeeklySpendResponse> weeklySpending = new ArrayList<>();
-        while (!weekStart.isAfter(lastWeekStart)) {
+        while (!weekStart.isAfter(currentWeekStart)) {
             LocalDate weekEnd = weekStart.plusDays(6);
             LocalDate allowanceStart = weekStart.isBefore(startDate) ? startDate : weekStart;
             LocalDate allowanceEnd = weekEnd.isAfter(today) ? today : weekEnd;

@@ -12,8 +12,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -212,61 +215,12 @@ class BudgetControllerTest {
     }
 
     @Test
-    void reportsWeeklySpendingForSelectedMonth() throws Exception {
+    void reportsTheRecentFiveWeeksAcrossMonthBoundariesWithBudgetAndUserLimits() throws Exception {
         LocalDate today = LocalDate.now();
-        LocalDate monthStart = today.withDayOfMonth(1).minusMonths(1);
-        mockMvc.perform(writeAsOwner(post("/api/budget/setup"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"startDate":"%s"}
-                                """.formatted(monthStart)))
-                .andExpect(status().isCreated());
-
-        mockMvc.perform(writeAsOwner(post("/api/budget/expenses"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"amountCents":1200,"spentOn":"%s"}
-                                """.formatted(monthStart)))
-                .andExpect(status().isCreated());
-        mockMvc.perform(writeAsOwner(post("/api/budget/expenses"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"amountCents":800,"spentOn":"%s"}
-                                """.formatted(monthStart.plusDays(1))))
-                .andExpect(status().isCreated());
-        mockMvc.perform(writeAsOwner(post("/api/budget/expenses"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"amountCents":3400,"spentOn":"%s"}
-                                """.formatted(monthStart.plusDays(7))))
-                .andExpect(status().isCreated());
-
-        mockMvc.perform(asOwner(get("/api/budget?month=%s".formatted(monthStart.toString().substring(0, 7)))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.expenses.length()").value(3))
-                .andExpect(jsonPath("$.weeklySpending.length()").isNotEmpty())
-                .andExpect(jsonPath("$.weeklySpending[0].spentCents").value(2000))
-                .andExpect(jsonPath("$.weeklySpending[1].spentCents").value(3400))
-                .andExpect(jsonPath("$.weeklySpending[0].allowanceCents").value(
-                        (monthStart.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY))
-                                .toEpochDay() - monthStart.toEpochDay() + 1) * 3000))
-                .andExpect(jsonPath("$.weeklySpending[1].allowanceCents").value(21000))
-                .andExpect(jsonPath("$.weeklySpending[0].weekStart").value(
-                        monthStart.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).toString()))
-                .andExpect(jsonPath("$.weeklySpending[1].weekStart").value(
-                        monthStart.plusDays(7)
-                                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).toString()))
-                .andExpect(jsonPath("$.weeklySpending[0].weekEnd").value(
-                        monthStart.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY)).toString()));
-    }
-
-    @Test
-    void includesExpensesAcrossMonthBoundaryInWeeklySpending() throws Exception {
-        LocalDate monthStart = LocalDate.now().withDayOfMonth(1);
-        while (monthStart.getDayOfWeek() == java.time.DayOfWeek.MONDAY) {
-            monthStart = monthStart.minusMonths(1);
-        }
-        LocalDate budgetStart = monthStart.minusDays(14);
+        LocalDate currentWeekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate firstWeekStart = currentWeekStart.minusWeeks(4);
+        LocalDate budgetStart = firstWeekStart.plusDays(2);
+        assertNotEquals(firstWeekStart.getMonth(), currentWeekStart.plusDays(6).getMonth());
         mockMvc.perform(writeAsOwner(post("/api/budget/setup"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -277,25 +231,45 @@ class BudgetControllerTest {
         mockMvc.perform(writeAsOwner(post("/api/budget/expenses"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"amountCents":3400,"spentOn":"%s"}
-                                """.formatted(monthStart.minusDays(1))))
+                                {"amountCents":1200,"spentOn":"%s"}
+                                """.formatted(budgetStart)))
                 .andExpect(status().isCreated());
         mockMvc.perform(writeAsOwner(post("/api/budget/expenses"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"amountCents":2100,"spentOn":"%s"}
-                                """.formatted(monthStart)))
+                                {"amountCents":3400,"spentOn":"%s"}
+                                """.formatted(today)))
                 .andExpect(status().isCreated());
 
-        String month = monthStart.toString().substring(0, 7);
-        mockMvc.perform(asOwner(get("/api/budget?month=%s".formatted(month))))
+        accountService.registerOrUpdateGoogleIdentity("weekly-other-user", "weekly-other@example.com");
+        mockMvc.perform(writeAsUser(post("/api/budget/setup"), "weekly-other-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"startDate":"%s"}
+                                """.formatted(budgetStart)))
+                .andExpect(status().isCreated());
+        mockMvc.perform(writeAsUser(post("/api/budget/expenses"), "weekly-other-user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amountCents":50000,"spentOn":"%s"}
+                                """.formatted(today)))
+                .andExpect(status().isCreated());
+
+        LocalDate oldSelectedMonth = today.minusMonths(6).withDayOfMonth(1);
+        mockMvc.perform(asOwner(get("/api/budget?month=%s".formatted(
+                        oldSelectedMonth.toString().substring(0, 7)))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.expenses.length()").value(1))
-                .andExpect(jsonPath("$.weeklySpending[0].weekStart").value(
-                        monthStart.minusDays(1)
-                                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).toString()))
-                .andExpect(jsonPath("$.weeklySpending[0].spentCents").value(5500))
-                .andExpect(jsonPath("$.weeklySpending[0].allowanceCents").value(21000));
+                .andExpect(jsonPath("$.expenses.length()").value(0))
+                .andExpect(jsonPath("$.weeklySpending.length()").value(5))
+                .andExpect(jsonPath("$.weeklySpending[0].weekStart").value(firstWeekStart.toString()))
+                .andExpect(jsonPath("$.weeklySpending[0].weekEnd").value(firstWeekStart.plusDays(6).toString()))
+                .andExpect(jsonPath("$.weeklySpending[0].spentCents").value(1200))
+                .andExpect(jsonPath("$.weeklySpending[0].allowanceCents").value(15_000))
+                .andExpect(jsonPath("$.weeklySpending[4].weekStart").value(currentWeekStart.toString()))
+                .andExpect(jsonPath("$.weeklySpending[4].weekEnd").value(currentWeekStart.plusDays(6).toString()))
+                .andExpect(jsonPath("$.weeklySpending[4].spentCents").value(3400))
+                .andExpect(jsonPath("$.weeklySpending[4].allowanceCents").value(
+                        (today.toEpochDay() - currentWeekStart.toEpochDay() + 1) * 3000));
     }
 
     @Test
