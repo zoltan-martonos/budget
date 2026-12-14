@@ -21,6 +21,7 @@ import java.time.DayOfWeek;
 import java.time.temporal.TemporalAdjusters;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,12 +75,12 @@ public class BudgetService {
             }
         }
 
-        List<ExpenseResponse> monthExpenses = expenseRepository
-                .findByUser_IdAndSpentOnBetweenOrderBySpentOnDescIdDesc(
-                        userId,
-                        month.atDay(1).isBefore(startDate) ? startDate : month.atDay(1),
-                        month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth())
-                .stream()
+        List<ExpenseResponse> monthExpenses = allExpenses.stream()
+                .filter(expense -> !expense.getSpentOn().isBefore(month.atDay(1))
+                        && !expense.getSpentOn().isAfter(month.atEndOfMonth()))
+                .sorted(Comparator.comparing(Expense::getSpentOn)
+                        .thenComparing(Expense::getId)
+                        .reversed())
                 .map(this::toResponse)
                 .toList();
         List<WeeklySpendResponse> weeklySpending = getWeeklySpending(startDate, today, allExpenses);
